@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+# A newer push to the same branch/PR cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Pinned so CI results don't change when Luau ships a new release. Bump it on purpose.
+  LUAU_VERSION: "0.748"
+
+jobs:
+  # Everything that needs no Packages/: tree freshness, generator tests, Luau tests, typecheck.
+  # --require-all makes a missing tool a failure instead of a quiet skip.
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install Luau
+        run: |
+          curl -fsSL -o luau.zip "https://github.com/luau-lang/luau/releases/download/${LUAU_VERSION}/luau-ubuntu.zip"
+          mkdir -p "$HOME/luau"
+          unzip -q luau.zip -d "$HOME/luau"
+          chmod +x "$HOME/luau/luau" "$HOME/luau/luau-analyze"
+          echo "$HOME/luau" >> "$GITHUB_PATH"
+
+      - name: Validate
+        run: node tools/validate.js --require-all --skip=build
+
+  # Proves the generated project really builds with Rojo, using the tools pinned in rokit.toml.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - uses: CompeyDev/setup-rokit@v0.2.1
+
+      - name: Install Wally packages
+        run: wally install
+
+      - name: Build
+        run: node tools/validate.js --only=build --require-all

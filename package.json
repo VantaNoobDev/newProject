@@ -1,0 +1,21 @@
+{
+  "name": "newproject",
+  "version": "1.0.0",
+  "description": "Roblox game template (Rojo + Wally + Rokit).",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "gen:rojo": "node tools/genRojoTree.js",
+    "watch:rojo": "node tools/watchRojoTree.js",
+    "test:gen": "node --test \"tools/tests/**/*.test.js\"",
+    "test:luau": "luau tests/run.luau",
+    "test": "npm run test:gen && npm run test:luau",
+    "typecheck": "node tools/typecheck.js",
+    "validate": "node tools/validate.js",
+    "build": "npm run gen:rojo && rojo build -o newProject.rbxlx",
+    "serve": "npm run gen:rojo && rojo serve"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

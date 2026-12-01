@@ -1,0 +1,106 @@
+{
+  "name": "newproject",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$className": "Folder",
+        "Services": {
+          "$className": "Folder"
+        },
+        "Controllers": {
+          "$className": "Folder"
+        },
+        "Classes": {
+          "$className": "Folder"
+        },
+        "Modules": {
+          "$className": "Folder",
+          "Bootstrapper": {
+            "$path": "src/modules/Bootstrapper.luau"
+          },
+          "ModuleLoader": {
+            "$path": "src/modules/ModuleLoader.luau"
+          },
+          "NumberUtil": {
+            "$path": "src/modules/NumberUtil.luau"
+          },
+          "ObjectPool": {
+            "$path": "src/modules/ObjectPool.luau"
+          },
+          "RateLimiter": {
+            "$path": "src/modules/RateLimiter.luau"
+          },
+          "RequireUtil": {
+            "$path": "src/modules/RequireUtil.luau"
+          },
+          "StateMachine": {
+            "$path": "src/modules/StateMachine.luau"
+          },
+          "TableUtil": {
+            "$path": "src/modules/TableUtil.luau"
+          }
+        },
+        "Config": {
+          "$className": "Folder",
+          "EconomyConfig": {
+            "$path": "src/config/EconomyConfig.luau"
+          },
+          "GameConfig": {
+            "$path": "src/config/GameConfig.luau"
+          }
+        },
+        "Data": {
+          "$className": "Folder",
+          "Data": {
+            "$path": "src/data/Data.luau"
+          }
+        }
+      },
+      "Network": {
+        "$className": "Folder"
+      },
+      "Assets": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true,
+        "Objects": {
+          "$className": "Folder",
+          "$ignoreUnknownInstances": true
+        }
+      },
+      "Packages": {
+        "$path": "Packages"
+      },
+      "UI": {
+        "$path": "src/ui"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/startup/Server.server.luau"
+      },
+      "Services": {
+        "$className": "Folder",
+        "EconomyService": {
+          "$className": "Folder",
+          "EconomyServiceServer": {
+            "$path": "src/services/EconomyService/Server.luau"
+          }
+        }
+      },
+      "Classes": {
+        "$className": "Folder"
+      },
+      "Modules": {
+        "$className": "Folder"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/startup/Client.client.luau"
+        }
+      }
+    }
+  }
+}
