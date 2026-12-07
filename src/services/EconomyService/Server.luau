@@ -1,5 +1,18 @@
 --!strict
 
+--[[
+	EconomyService
+	--------------
+	Server-side currency balances (stored on each player's data).
+
+	Lifecycle (see docs/ARCHITECTURE.md):
+		init(bag)   gets its dependency (PlayerDataService) and creates its own state
+		start()     starts tracking players as they join, and everyone already in the server
+		destroy()   disconnects everything and drops all cached player state
+
+	All state lives on `self`, never in module-level variables, so each ServiceBag gets an independent instance.
+]]
+
 --// Services //
 
 local Players = game:GetService("Players")
@@ -16,9 +29,14 @@ local Trove = require(Packages:WaitForChild("Trove"))
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 
+local EconomyRules = require(Shared:WaitForChild("Modules"):WaitForChild("EconomyRules"))
+
 --// Dependencies //
 
-local Data = require(Shared:WaitForChild("Data"):WaitForChild("Data")).server
+-- The definition (what that module returns). It is the key for bag:GetService() in init().
+local PlayerDataService = require(
+	script.Parent.Parent:WaitForChild("PlayerDataService"):WaitForChild("PlayerDataServiceServer")
+)
 
 --// Configuration //
 
@@ -36,77 +54,198 @@ type PlayerCache = {
 	Currencies: { [Currency]: CurrencyValue },
 }
 
---// Constants //
-
-const ServiceTrove = Trove.new()
-
-const Cache: { [Player]: PlayerCache } = setmetatable({}, { __mode = "k" }) :: any
-
--- Players whose data is still loading.
-const Pending: { [Player]: any } = setmetatable({}, { __mode = "k" }) :: any
-
---// State //
-
-local Initialized = false
+-- Everything this service owns. Set up in init(), released in destroy().
+type Fields = {
+	PlayerData: any, -- the PlayerDataService instance
+	Trove: any,
+	Cache: { [Player]: PlayerCache },
+	-- Players whose data is still loading.
+	Pending: { [Player]: any },
+	Destroyed: boolean,
+}
 
 --// Internal //
 
--- Invalid arguments are programmer errors, so these assert.
-local function ValidateAmount(amount: number, allowZero: boolean?)
-	assert(
-		typeof(amount) == "number"
-			and amount == amount
-			and amount < math.huge
-			and amount % 1 == 0
-			and (if allowZero then amount >= 0 else amount > 0),
-		if allowZero
-			then "Amount must be a finite non-negative whole number."
-			else "Amount must be a finite positive whole number."
-	)
-end
-
 local function GetConfig(currency: Currency): CurrencyConfig
-	const config = EconomyConfig[currency]
+	local config = EconomyConfig[currency]
 
 	assert(config, `Invalid currency: {currency}`)
 
 	return config
 end
 
-local function GetCurrencyValue(player: Player, currency: Currency): CurrencyValue
+--// Service //
+
+local EconomyService = {}
+
+type EconomyService = typeof(setmetatable({} :: Fields, { __index = EconomyService }))
+
+function EconomyService.init(self: EconomyService, bag: any)
+	self.PlayerData = bag:GetService(PlayerDataService)
+	self.Trove = Trove.new()
+	self.Cache = setmetatable({}, { __mode = "k" }) :: any
+	self.Pending = setmetatable({}, { __mode = "k" }) :: any
+	self.Destroyed = false
+end
+
+function EconomyService.start(self: EconomyService)
+	self.Trove:Connect(Players.PlayerAdded, function(player: Player)
+		self:_initializeAndWarn(player)
+	end)
+
+	self.Trove:Add(self.PlayerData:OnPlayerRemoving(function(player: Player)
+		self:_cleanupPlayer(player)
+	end))
+
+	-- Players who joined before start(). Not awaited: one slow data load must not hold up other services.
+	-- Use WaitForPlayer to wait for a specific player.
+	for _, player in Players:GetPlayers() do
+		self:_initializeAndWarn(player)
+	end
+end
+
+function EconomyService.destroy(self: EconomyService)
+	-- Written to be safe even if init() failed halfway, because the bag still calls destroy() in that case.
+	self.Destroyed = true
+
+	if self.Trove then
+		self.Trove:Clean()
+	end
+
+	if self.Pending then
+		for _, pending in self.Pending do
+			pending:cancel()
+		end
+
+		table.clear(self.Pending)
+	end
+
+	if self.Cache then
+		table.clear(self.Cache)
+	end
+end
+
+--// Public API //
+
+function EconomyService.IsReady(self: EconomyService, player: Player): boolean
+	return self.Cache[player] ~= nil
+end
+
+-- Resolves once the player's economy data is loaded.
+function EconomyService.WaitForPlayer(self: EconomyService, player: Player)
+	if self.Cache[player] then
+		return Promise.resolve()
+	end
+
+	local pending = self.Pending[player]
+
+	if pending then
+		return pending
+	end
+
+	return Promise.reject(`{player.Name} is not tracked by EconomyService.`)
+end
+
+function EconomyService.GetBalance(self: EconomyService, player: Player, currency: Currency): number
+	return self:_getCurrencyValue(player, currency)()
+end
+
+function EconomyService.CanAfford(self: EconomyService, player: Player, currency: Currency, amount: number): boolean
+	return EconomyRules.CanAfford(self:GetBalance(player, currency), amount)
+end
+
+-- Returns (success, errorMessage). Expected failures don't throw.
+function EconomyService.AddBalance(
+	self: EconomyService,
+	player: Player,
+	currency: Currency,
+	amount: number
+): (boolean, string?)
+	local currencyValue = self:_getCurrencyValue(player, currency)
+	local newBalance, reason = EconomyRules.Add(currencyValue(), amount, GetConfig(currency))
+
+	if newBalance == nil then
+		return false, reason
+	end
+
+	currencyValue(newBalance)
+
+	return true, nil
+end
+
+-- Atomic check + subtract, so no separate CanAfford call is needed.
+function EconomyService.SubtractBalance(
+	self: EconomyService,
+	player: Player,
+	currency: Currency,
+	amount: number
+): (boolean, string?)
+	local currencyValue = self:_getCurrencyValue(player, currency)
+	local newBalance, reason = EconomyRules.Subtract(currencyValue(), amount, GetConfig(currency))
+
+	if newBalance == nil then
+		return false, reason
+	end
+
+	currencyValue(newBalance)
+
+	return true, nil
+end
+
+function EconomyService.SetBalance(
+	self: EconomyService,
+	player: Player,
+	currency: Currency,
+	amount: number
+): (boolean, string?)
+	local currencyValue = self:_getCurrencyValue(player, currency)
+	local newBalance, reason = EconomyRules.Set(amount, GetConfig(currency))
+
+	if newBalance == nil then
+		return false, reason
+	end
+
+	currencyValue(newBalance)
+
+	return true, nil
+end
+
+--// Private //
+
+function EconomyService._getCurrencyValue(self: EconomyService, player: Player, currency: Currency): CurrencyValue
 	GetConfig(currency)
 
-	const playerCache = Cache[player]
+	local playerCache = self.Cache[player]
 
 	assert(playerCache, `Economy data not ready for {player.Name}. Use WaitForPlayer first.`)
 
-	const currencyValue = playerCache.Currencies[currency]
+	local currencyValue = playerCache.Currencies[currency]
 
 	assert(currencyValue, `Missing currency accessor for {currency}`)
 
 	return currencyValue
 end
 
-local function InitializePlayer(player: Player)
-	if Cache[player] then
+function EconomyService._initializePlayer(self: EconomyService, player: Player)
+	if self.Cache[player] then
 		return Promise.resolve()
 	end
 
-	if Pending[player] then
-		return Pending[player]
+	if self.Pending[player] then
+		return self.Pending[player]
 	end
 
-	const promise = Promise.defer(function()
-		const data = Data.Service:waitForData(player)
+	local promise = Promise.defer(function()
+		local data = self.PlayerData:WaitForData(player)
 
-		-- Player left while we were waiting, so don't create a stale cache.
-		if player.Parent == nil then
+		-- The player left, or the service was destroyed, while we were waiting: don't create a stale cache.
+		if self.Destroyed or player.Parent == nil then
 			return
 		end
 
 		assert(data ~= nil, `Data failed to load for {player.Name}`)
 
-		const currencies: { [Currency]: CurrencyValue } = {}
+		local currencies: { [Currency]: CurrencyValue } = {}
 
 		-- Each currency is a field on the player's data, so read/write that field directly.
 		for currency in EconomyConfig do
@@ -120,153 +259,41 @@ local function InitializePlayer(player: Player)
 			end :: any
 		end
 
-		Cache[player] = { Currencies = currencies }
+		self.Cache[player] = { Currencies = currencies }
 	end)
 
-	Pending[player] = promise
+	self.Pending[player] = promise
 
 	promise:finally(function()
-		Pending[player] = nil
+		self.Pending[player] = nil
 	end)
 
 	return promise
 end
 
-local function InitializeAndWarn(player: Player)
-	return InitializePlayer(player):catch(function(err)
+function EconomyService._initializeAndWarn(self: EconomyService, player: Player)
+	return self:_initializePlayer(player):catch(function(err)
 		warn(`[EconomyService] {err}`)
 	end)
 end
 
-local function CleanupPlayer(player: Player)
-	Cache[player] = nil
-	Pending[player] = nil
-end
-
---// Service //
-
-local EconomyService = {}
-
-function EconomyService:IsReady(player: Player): boolean
-	return Cache[player] ~= nil
-end
-
--- Resolves once the player's economy data is loaded.
-function EconomyService:WaitForPlayer(player: Player)
-	if Cache[player] then
-		return Promise.resolve()
-	end
-
-	const pending = Pending[player]
-
-	if pending then
-		return pending
-	end
-
-	return Promise.reject(`{player.Name} is not tracked by EconomyService.`)
-end
-
-function EconomyService:GetBalance(player: Player, currency: Currency): number
-	return GetCurrencyValue(player, currency)()
-end
-
-function EconomyService:CanAfford(player: Player, currency: Currency, amount: number): boolean
-	ValidateAmount(amount)
-
-	return self:GetBalance(player, currency) >= amount
-end
-
--- Returns (success, errorMessage). Expected failures don't throw.
-function EconomyService:AddBalance(player: Player, currency: Currency, amount: number): (boolean, string?)
-	ValidateAmount(amount)
-
-	const config = GetConfig(currency)
-	const currencyValue = GetCurrencyValue(player, currency)
-	const newBalance = currencyValue() + amount
-
-	if newBalance > config.MaxBalance then
-		return false, "Balance limit exceeded."
-	end
-
-	currencyValue(newBalance)
-
-	return true, nil
-end
-
--- Atomic check + subtract, so no separate CanAfford call is needed.
-function EconomyService:SubtractBalance(player: Player, currency: Currency, amount: number): (boolean, string?)
-	ValidateAmount(amount)
-
-	const config = GetConfig(currency)
-	const currencyValue = GetCurrencyValue(player, currency)
-	const newBalance = currencyValue() - amount
-
-	if newBalance < 0 and not config.AllowNegative then
-		return false, "Insufficient funds."
-	end
-
-	currencyValue(newBalance)
-
-	return true, nil
-end
-
-function EconomyService:SetBalance(player: Player, currency: Currency, amount: number): (boolean, string?)
-	ValidateAmount(amount, true)
-
-	const config = GetConfig(currency)
-
-	if amount > config.MaxBalance then
-		return false, "Balance limit exceeded."
-	end
-
-	GetCurrencyValue(player, currency)(amount)
-
-	return true, nil
-end
-
-function EconomyService:init()
-	assert(not Initialized, "EconomyService already initialized.")
-
-	Initialized = true
-
-	const promises: { any } = {}
-
-	for _, player in Players:GetPlayers() do
-		table.insert(promises, InitializeAndWarn(player))
-	end
-
-	ServiceTrove:Connect(Players.PlayerAdded, function(player)
-		InitializeAndWarn(player)
-	end)
-
-	const disconnect = Data.Service:addPlayerRemovingCallback(CleanupPlayer)
-
-	ServiceTrove:Add(disconnect)
-
-	-- Resolves once everyone already in the server is loaded.
-	return Promise.all(promises)
-end
-
-function EconomyService:CleanUp()
-	ServiceTrove:Clean()
-
-	for player in Cache do
-		CleanupPlayer(player)
-	end
-
-	Initialized = false
+function EconomyService._cleanupPlayer(self: EconomyService, player: Player)
+	self.Cache[player] = nil
+	self.Pending[player] = nil
 end
 
 return table.freeze(EconomyService)
 
 --[[
-	Usage:
-		EconomyService:AddBalance(player, "coins", 500)
-		EconomyService:SubtractBalance(player, "coins", 100)
+	Usage (from another service, after getting it in init):
+		self.Economy = bag:GetService(EconomyService)
 
-		local balance = EconomyService:GetBalance(player, "coins")
+		self.Economy:AddBalance(player, "coins", 500)
+		self.Economy:SubtractBalance(player, "coins", 100)
 
-		if EconomyService:CanAfford(player, "coins", 200) then
-			EconomyService:SubtractBalance(player, "coins", 200)
+		local balance = self.Economy:GetBalance(player, "coins")
+
+		if self.Economy:CanAfford(player, "coins", 200) then
+			self.Economy:SubtractBalance(player, "coins", 200)
 		end
 ]]

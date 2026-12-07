@@ -19,6 +19,12 @@
           "Bootstrapper": {
             "$path": "src/modules/Bootstrapper.luau"
           },
+          "BootstrapperCore": {
+            "$path": "src/modules/BootstrapperCore.luau"
+          },
+          "EconomyRules": {
+            "$path": "src/modules/EconomyRules.luau"
+          },
           "ModuleLoader": {
             "$path": "src/modules/ModuleLoader.luau"
           },
@@ -33,6 +39,9 @@
           },
           "RequireUtil": {
             "$path": "src/modules/RequireUtil.luau"
+          },
+          "ServiceBag": {
+            "$path": "src/modules/ServiceBag.luau"
           },
           "StateMachine": {
             "$path": "src/modules/StateMachine.luau"
@@ -54,6 +63,9 @@
           "$className": "Folder",
           "Data": {
             "$path": "src/data/Data.luau"
+          },
+          "Migrations": {
+            "$path": "src/data/Migrations.luau"
           }
         }
       },
@@ -85,6 +97,12 @@
           "$className": "Folder",
           "EconomyServiceServer": {
             "$path": "src/services/EconomyService/Server.luau"
+          }
+        },
+        "PlayerDataService": {
+          "$className": "Folder",
+          "PlayerDataServiceServer": {
+            "$path": "src/services/PlayerDataService/Server.luau"
           }
         }
       },

@@ -31,8 +31,10 @@ While developing, run `npm run watch:rojo` (the VS Code build task does this) so
 | `src/ui/**` | `ReplicatedStorage.UI` (mapped as-is) |
 | `src/startup/*` | the Server / Client entry scripts |
 
-Every ModuleScript under `Services`, `Controllers` (shared) and `UI/Controllers` that exports `init()` is
-initialised by `Bootstrapper` at startup, in that order on the client.
+Every ModuleScript under `Services`, `Controllers` (shared) and `UI/Controllers` that exports `init` or `start` is a
+**service**. `Bootstrapper` puts them in one `ServiceBag` per side and runs `init`, then `start`, and `destroy` on
+shutdown, resolving dependencies between services for you (`bag:GetService(Other)`). New to this?
+Read **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** before adding a service.
 
 ## Example feature
 
@@ -49,7 +51,7 @@ npm run validate -- --require-all   # same, but a missing tool is a failure (thi
 | Script | What it does | Needs |
 | --- | --- | --- |
 | `npm run test:gen` | tests for the Rojo tree generator | Node 22+ |
-| `npm run test:luau` | tests for `RateLimiter`, `ObjectPool`, `TableUtil`, `NumberUtil` | `luau` |
+| `npm run test:luau` | tests for `ServiceBag`, `Bootstrapper`, `EconomyRules`, `Migrations`, `RateLimiter`, `ObjectPool`, `TableUtil`, `NumberUtil` | `luau` |
 | `npm run typecheck` | strict-mode check of `src/` and `examples/` (see the caveat below) | `luau-analyze` |
 | `npm test` | `test:gen` and `test:luau` | both of the above |
 | `npm run validate` | tree freshness, both test suites, typecheck, and a Rojo build | whatever is installed |
@@ -85,4 +87,7 @@ don't touch Roblox APIs (anything that needs a clock takes one as a parameter, s
 1. Rename `name` in `package.json` (it becomes the Rojo project name) and the Wally package in `wally.toml`.
 2. Edit `src/config/GameConfig.luau` (store index, starting coins, mock data in Studio).
 3. Edit the `Template` in `src/data/Data.luau` and add currencies to `src/config/EconomyConfig.luau`.
+   **Changing the saved data shape later?** Never edit `schemaVersion` by hand. Update `PlayerData` and `Template`, then
+   append one migration function to `Steps` in `Data.luau` (`Steps[1]` upgrades v1 to v2, and so on). Old saves are upgraded
+   on load; if a step fails, or the save came from a newer game version, the player is kicked and their data is not modified.
 4. Delete what you don't need, add services under `src/services/`.
