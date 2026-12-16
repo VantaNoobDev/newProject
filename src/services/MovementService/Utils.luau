@@ -1,0 +1,17 @@
+--!strict
+--!native
+const Utils = {}
+
+Utils.CLIENT_POOL_WARM_COUNT = 30
+
+Utils.SPRINT_RATE_LIMIT = 10
+Utils.CROUCH_RATE_LIMIT = 10
+Utils.DASH_RATE_LIMIT = 10
+
+Utils.SPRINT_RATE_REFILL = 5
+Utils.CROUCH_RATE_REFILL = 5
+Utils.DASH_RATE_REFILL = 5
+
+Utils.DASH_DURATION = 0.15
+
+return Utils

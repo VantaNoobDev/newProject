@@ -65,6 +65,8 @@ local function GetConfig(currency: Currency): CurrencyConfig
 	return config
 end
 
+local _initPromise: any
+
 --// Service //
 
 local EconomyService = {}
@@ -72,11 +74,26 @@ local EconomyService = {}
 type EconomyService = typeof(setmetatable({} :: Fields, { __index = EconomyService }))
 
 function EconomyService.init(self: EconomyService, bag: any)
-	self.PlayerData = bag:GetService(PlayerDataService)
-	self.Trove = Trove.new()
-	self.Cache = setmetatable({}, { __mode = "k" }) :: any
-	self.Pending = setmetatable({}, { __mode = "k" }) :: any
-	self.Destroyed = false
+	if _initPromise then
+		return _initPromise
+	end
+
+	_initPromise = Promise.new(function(resolve, _reject)
+		local playerData = self.PlayerData
+		if not playerData then
+			playerData = bag:GetService(PlayerDataService)
+		end
+
+		self.PlayerData = playerData
+		self.Trove = Trove.new()
+		self.Cache = setmetatable({}, { __mode = "k" }) :: any
+		self.Pending = setmetatable({}, { __mode = "k" }) :: any
+		self.Destroyed = false
+
+		resolve()
+	end)
+
+	return _initPromise
 end
 
 function EconomyService.start(self: EconomyService)

@@ -15,7 +15,7 @@ ModuleLoader.loadDescendants(ReplicatedStorage:WaitForChild("Network"))
 -- bag:GetService() and the ServiceBag works out the order (dependencies first), whichever folder they live in.
 Bootstrapper.Start({
 	Shared:WaitForChild("Services"),
-	Shared:WaitForChild("Controllers"),
+	--Shared:WaitForChild("Controllers"),
 	ReplicatedStorage:WaitForChild("UI"):WaitForChild("Controllers"),
 })
 	:andThen(function()

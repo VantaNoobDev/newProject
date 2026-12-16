@@ -25,4 +25,8 @@ function PlayerDataService:OnPlayerRemoving(Callback: (Player: Player) -> ()): a
 	return Data.Service:addPlayerRemovingCallback(Callback)
 end
 
+function PlayerDataService:init()
+	Data.Service:init()
+end
+
 return table.freeze(PlayerDataService)
