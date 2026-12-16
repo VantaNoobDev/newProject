@@ -1,9 +1,5 @@
 --!strict
 --!native
-
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
-const UI = ReplicatedStorage:WaitForChild("UI")
-
 const TweenUtil = require("../Utility/TweenUtils")
 const UITheme = require("../Utility/UIThemes")
 

@@ -7,13 +7,8 @@
 --   start()    begins listening for packets
 --   destroy()  makes the service inert (ByteNetMax's listen() gives us nothing to disconnect, so the
 --              listener checks `Destroyed` instead)
-
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-const Modules = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Modules")
-
-const RateLimiter = require(Modules:WaitForChild("RateLimiter"))
-const Network = require(ReplicatedStorage:WaitForChild("Network"):WaitForChild("PingExample"))
+const RateLimiter = require("@game/ReplicatedStorage/Shared/Modules/RateLimiter")
+const Network = require("@game/ReplicatedStorage/Network/PingExample")
 
 -- Everything this service owns. Declaring it lets the type checker catch typos like `self.Cuonts`.
 type Fields = {

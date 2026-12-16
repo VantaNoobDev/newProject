@@ -3,9 +3,6 @@
 
 -- Client half of the example. Exposes Ping() as a Promise so callers don't deal with packets.
 -- Lives in ReplicatedStorage.Shared.Services. Other client code gets it with `bag:GetService(PingExampleClient)`.
-
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
-
 const Promise = require("@game/ReplicatedStorage/Shared/Packages/Promise")
 const Network = require("@game/ReplicatedStorage/Network/PingExample")
 

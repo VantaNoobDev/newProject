@@ -1,8 +1,5 @@
 --!strict
 --!native
-
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
-
 const Promise = require("@game/ReplicatedStorage/Packages/Promise")
 
 --[[
