@@ -9,13 +9,9 @@
 	and a test or a different data backend only has to replace this one service.
 ]]
 
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-const Shared = ReplicatedStorage:WaitForChild("Shared")
-
 -- Requiring Data registers its profile callbacks (see Data.luau). That must happen before players join, which it does:
 -- the Bootstrapper requires every service module before it calls init on any of them.
-const Data = require(Shared:WaitForChild("Data"):WaitForChild("Data")).server
+const Data = require("@game/ReplicatedStorage/Shared/Data/Data").server
 
 const PlayerDataService = {}
 

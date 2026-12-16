@@ -2,11 +2,9 @@
 --!native
 
 const Players = game:GetService("Players")
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
-const UI = ReplicatedStorage:WaitForChild("UI")
 
-const TweenUtil = require(UI.Utility.TweenUtils)
-const UITheme = require(UI.Utility.UIThemes)
+const TweenUtil = require("@game/ReplicatedStorage/UI/Utility/TweenUtils")
+const UITheme = require("@game/ReplicatedStorage/UI/Utility/UIThemes")
 
 -- Types --
 type ModalOptions = {

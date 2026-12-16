@@ -3,11 +3,10 @@
 
 --// Dependencies
 const RunService = game:GetService("RunService")
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-const DataServiceTyped = require(ReplicatedStorage.Packages.DataServiceTyped)
-const GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
-const Migrations = require(script.Parent.Migrations)
+const DataServiceTyped = require("@game/ReplicatedStorage/Packages/DataServiceTyped")
+const GameConfig = require("@game/ReplicatedStorage/Shared/Config/GameConfig")
+const Migrations = require("./Migrations")
 
 --// Saved-data types
 export type PlayerData = {
@@ -58,7 +57,9 @@ if RunService:IsServer() then
 			-- Migrate leaves the data untouched on failure. Don't let the player play on (and save over) data
 			-- this game version can't read safely.
 			warn(`[Data] {Player.Name} ({Player.UserId}): {Reason}`)
-			Player:Kick("Your saved data could not be loaded safely. Please rejoin, and contact support if this keeps happening.")
+			Player:Kick(
+				"Your saved data could not be loaded safely. Please rejoin, and contact support if this keeps happening."
+			)
 			return
 		end
 

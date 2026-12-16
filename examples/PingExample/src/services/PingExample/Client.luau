@@ -6,8 +6,8 @@
 
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-const Promise = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Promise"))
-const Network = require(ReplicatedStorage:WaitForChild("Network"):WaitForChild("PingExample"))
+const Promise = require("@game/ReplicatedStorage/Shared/Packages/Promise")
+const Network = require("@game/ReplicatedStorage/Network/PingExample")
 
 const TIMEOUT_SECONDS = 5
 

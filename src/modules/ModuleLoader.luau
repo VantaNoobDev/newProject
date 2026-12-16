@@ -3,7 +3,7 @@
 
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-const Promise = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Promise"))
+const Promise = require("@game/ReplicatedStorage/Packages/Promise")
 
 --[[
 	ModuleLoader

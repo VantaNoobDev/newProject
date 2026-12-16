@@ -4,10 +4,9 @@
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 const Shared = ReplicatedStorage:WaitForChild("Shared")
-const Modules = Shared:WaitForChild("Modules")
 
-const ModuleLoader = require(Modules:WaitForChild("ModuleLoader"))
-const Bootstrapper = require(Modules:WaitForChild("Bootstrapper"))
+const ModuleLoader = require("@game/ReplicatedStorage/Shared/Modules/ModuleLoader")
+const Bootstrapper = require("@game/ReplicatedStorage/Shared/Modules/Bootstrapper")
 
 -- Packet namespaces must exist before any service or controller touches them.
 ModuleLoader.loadDescendants(ReplicatedStorage:WaitForChild("Network"))
@@ -18,6 +17,8 @@ Bootstrapper.Start({
 	Shared:WaitForChild("Services"),
 	Shared:WaitForChild("Controllers"),
 	ReplicatedStorage:WaitForChild("UI"):WaitForChild("Controllers"),
-}):andThen(function()
-	print("Client started.")
-end):catch(warn)
+})
+	:andThen(function()
+		print("Client started.")
+	end)
+	:catch(warn)

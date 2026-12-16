@@ -1,15 +1,10 @@
 --!strict
 --!native
 
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-const Packages = ReplicatedStorage:WaitForChild("Packages")
-const Modules = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Modules")
-
-const Promise = require(Packages:WaitForChild("Promise"))
-const ModuleLoader = require(Modules:WaitForChild("ModuleLoader"))
-const ServiceBag = require(Modules:WaitForChild("ServiceBag"))
-const BootstrapperCore = require(Modules:WaitForChild("BootstrapperCore"))
+const Promise = require("@game/ReplicatedStorage/Packages/Promise")
+const ModuleLoader = require("@game/ReplicatedStorage/Shared/Modules/ModuleLoader")
+const ServiceBag = require("@game/ReplicatedStorage/Shared/Modules/ServiceBag")
+const BootstrapperCore = require("@game/ReplicatedStorage/Shared/Modules/BootstrapperCore")
 
 --[[
 	Bootstrapper

@@ -2,11 +2,9 @@
 --!native
 
 const Players = game:GetService("Players")
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-const UI = ReplicatedStorage:WaitForChild("UI")
-const TweenUtil = require(UI.Utility.TweenUtils)
-const UITheme = require(UI.Utility.UIThemes)
+const TweenUtil = require("../Utility/TweenUtils")
+const UITheme = require("../Utility/UIThemes")
 
 export type NotificationType = "Success" | "Warning" | "Error" | "Info"
 

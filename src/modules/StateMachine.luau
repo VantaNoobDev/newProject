@@ -74,15 +74,14 @@
                   WaitForState promises are cancelled.
                 - Calling Transition / Send / Can on a destroyed machine
                   returns false instead of throwing.
+
+		@author: VantaNoob
+		@version: 1.0.0
 ]]
 
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-const Packages = ReplicatedStorage:WaitForChild("Packages")
-
-const Promise = require(Packages:WaitForChild("Promise"))
-const Signal = require(Packages:WaitForChild("Signal"))
-const Trove = require(Packages:WaitForChild("Trove"))
+const Promise = require("@game/ReplicatedStorage/Packages/Promise")
+const Signal = require("@game/ReplicatedStorage/Packages/Signal")
+const Trove = require("@game/ReplicatedStorage/Packages/Trove")
 
 --// Types
 

@@ -16,31 +16,22 @@
 --// Services //
 
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 --// Packages //
-
-local Packages = ReplicatedStorage:WaitForChild("Packages")
-
-local Promise = require(Packages:WaitForChild("Promise"))
-local Trove = require(Packages:WaitForChild("Trove"))
+local Promise = require("@game/ReplicatedStorage/Packages/Promise")
+local Trove = require("@game/ReplicatedStorage/Packages/Trove")
 
 --// Modules //
-
-local Shared = ReplicatedStorage:WaitForChild("Shared")
-
-local EconomyRules = require(Shared:WaitForChild("Modules"):WaitForChild("EconomyRules"))
+local EconomyRules = require("@game/ReplicatedStorage/Shared/Modules/EconomyRules")
 
 --// Dependencies //
 
 -- The definition (what that module returns). It is the key for bag:GetService() in init().
-local PlayerDataService = require(
-	script.Parent.Parent:WaitForChild("PlayerDataService"):WaitForChild("PlayerDataServiceServer")
-)
+local PlayerDataService = require("../PlayerDataService/PlayerDataServiceServer")
 
 --// Configuration //
 
-local EconomyConfig = require(Shared:WaitForChild("Config"):WaitForChild("EconomyConfig"))
+local EconomyConfig = require("@game/ReplicatedStorage/Shared/Config/EconomyConfig")
 
 type Currency = EconomyConfig.Currency
 type CurrencyConfig = EconomyConfig.CurrencyConfig

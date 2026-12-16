@@ -1,11 +1,6 @@
 --!strict
 --!native
-
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-const Packages = ReplicatedStorage:WaitForChild("Packages")
-
-const Signal = require(Packages:WaitForChild("Signal"))
+const Signal = require("@game/ReplicatedStorage/Packages/Signal")
 
 -- Types
 
